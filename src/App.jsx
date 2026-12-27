@@ -255,16 +255,16 @@ function Overview({ rescues, years, onBrowse, onOpen }) {
 
   const change = before.length ? list.length - before.length : null;
   const kpis = [
-    ["Rescues", list.length, change === null ? `${(list.length / (year ? 12 : years.length * 12)).toFixed(1)} per month` : (change === 0 ? `Same as in ${year - 1}` : `${Math.abs(change)} ${change > 0 ? "more" : "fewer"} than in ${year - 1}`)],
+    ["Rescues", list.length, change === null ? `About ${Math.round(list.length / (year ? 12 : years.length * 12))} a month` : (change === 0 ? `Same as in ${year - 1}` : `${Math.abs(change)} ${change > 0 ? "more" : "fewer"} than in ${year - 1}`)],
     ["Species", species.length, `${species.filter(([, n]) => n === 1).length} seen only once`],
     ["On video", videos, `${pct(videos, list.length)}% of rescues`],
     ["Busiest month", busiest?.[0] ?? "-", `${busiest?.[1] ?? 0} rescues`],
-    ["Longest quiet spell", `${gap.days} days`, gap.label],
+    ["Longest gap between rescues", `${gap.days} days`, gap.label],
   ];
 
   const table = years.map((y) => {
     const l = rescues.filter((r) => r.year === y);
-    return { y, total: l.length, perMonth: (l.length / 12).toFixed(1), venom: pct(l.filter(isVenomous).length, l.length), video: l.filter((r) => r.youtubeId).length };
+    return { y, total: l.length, perMonth: Math.round(l.length / 12), venom: pct(l.filter(isVenomous).length, l.length), video: l.filter((r) => r.youtubeId).length };
   });
 
   return (
@@ -273,6 +273,7 @@ function Overview({ rescues, years, onBrowse, onOpen }) {
         <div>
           <h1>Snake rescues by Sandeep Nanu</h1>
           <p>My own rescues and active assists in and around Goodearth Malhar and Kengeri, Bangalore.</p>
+          <p className="note">This is only my data, and other rescuers work here too. I also get many calls that aren't recorded: I list a call only when I step in. A non-venomous snake left alone after I've reassured the resident, or one that's gone before I arrive, isn't counted. So don't read these numbers as the total of snake sightings or calls.</p>
         </div>
         <div className="segmented" role="group" aria-label="Year">
           {[null, ...years].map((y) => (
@@ -615,7 +616,7 @@ export default function App() {
 
       <footer className="colophon">
         <div className="container">
-          <p>These are only the rescues by Sandeep Nanu, solo or as an active assist. Full field notes on <a href="https://shiftingradius.com/snake-rescues" target="_blank" rel="noopener noreferrer">shiftingradius.com</a>.</p>
+          <p>Full field notes on <a href="https://shiftingradius.com/snake-rescues" target="_blank" rel="noopener noreferrer">shiftingradius.com</a>.</p>
           <p>{years[0]} to {years[years.length - 1]}. Annual figures cover completed years only.</p>
         </div>
       </footer>
