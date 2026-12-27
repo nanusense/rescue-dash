@@ -162,7 +162,7 @@ h2.minor { margin: 20px 0 10px; }
 
 /* box colours: blue, violet, amber, teal-blue and pink; red and green stay reserved for venom */
 :root { --blue: #4f7df3; --violet: #8b6cf0; --amber: #e59a2f; --sky: #22a6c9; --pink: #d667ad; --indigo: #6366d9; }
-:root { --bg: #f3f4fb; }
+:root { --bg: #ffffff; }
 :root[data-theme="dark"] { --bg: #0c0c12; }
 
 .panel, .kpis div {
@@ -197,10 +197,15 @@ h2.minor { margin: 20px 0 10px; }
 @media (max-width: 600px) { .list.shares button { grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) 2rem 2.5rem; } }
 
 .kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.heat tr.tone-month td button { background: color-mix(in srgb, var(--indigo) var(--heat), var(--panel)); color: var(--text); }
-.heat tr.tone-month td button.is-deep { color: #fff; }
-.heat tr.dim td { opacity: .35; }
-div.column { cursor: default; }
+.wheel { display: block; width: 100%; max-width: 340px; margin: 0 auto; }
+.wheel circle { fill: none; stroke: var(--line); }
+.wheel g { cursor: pointer; outline: none; }
+.wheel .hit { fill: transparent; }
+.wheel g:hover .hit, .wheel g:focus-visible .hit { fill: var(--track); stroke: var(--line-2); }
+.wheel .safe { fill: var(--safe); }
+.wheel .venom { fill: var(--venom); }
+.wheel text { font-size: 11px; text-anchor: middle; fill: var(--muted); }
+.wheel text.count { font-size: 12px; font-weight: 600; fill: var(--text); }
 @media (max-width: 1000px) {
   .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .kpis div:last-child { grid-column: span 2; }
@@ -214,3 +219,32 @@ div.column { cursor: default; }
   .segmented { width: 100%; flex-wrap: nowrap; }
   .segmented button { flex: 1 1 auto; padding: 7px 2px; font-size: 13px; white-space: nowrap; }
 }
+
+/* solid colour in place of the tinted glow; boxes lift on hover */
+.panel, .kpis div {
+  box-shadow: 0 2px 4px rgb(16 18 40 / .06), 0 10px 24px -10px rgb(16 18 40 / .22);
+  transition: transform .22s cubic-bezier(.2, .7, .2, 1), box-shadow .22s ease;
+}
+.panel { border: 1px solid var(--line); }
+
+.kpis div { --fill: #3b63d8; background: var(--fill); border: 0; }
+.kpis div:nth-child(2) { --fill: #7351d1; }
+.kpis div:nth-child(3) { --fill: #0f7894; }
+.kpis div:nth-child(4) { --fill: #a85a0c; }
+.kpis div:nth-child(5) { --fill: #a83e80; }
+.kpis dt, .kpis dd:not(.sub), .kpis .sub { color: #fff; }
+
+@media (hover: hover) {
+  .panel:hover { transform: translateY(-4px); box-shadow: 0 18px 36px -18px rgb(16 18 40 / .32); }
+  .kpis div:hover { transform: translateY(-6px) scale(1.035); box-shadow: 0 16px 28px -12px color-mix(in srgb, var(--fill) 70%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel, .kpis div { transition: none; }
+  .panel:hover, .kpis div:hover { transform: none; }
+}
+
+/* a light flat wash in each chart box, matching its title */
+.panel { --card: color-mix(in srgb, var(--tone) 9%, var(--panel)); background: var(--card); border-color: color-mix(in srgb, var(--tone) 18%, var(--panel)); }
+.panel .donut span { background: var(--card); }
+.panel .meter { background: color-mix(in srgb, var(--tone) 14%, var(--panel)); }
+.panel .heat thead th, .panel .heat tbody th { background: var(--card); }

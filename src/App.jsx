@@ -78,7 +78,7 @@ const NO_FILTERS = { year: null, month: null, species: "", kind: "all", location
 const PAGE_SIZE = 36;
 
 // ── HEAT TABLE (species by year, species by month) ────────────────────────────
-function HeatTable({ caption, rows, columns, value, onCell, totals, tone, head = "Species" }) {
+function HeatTable({ caption, rows, columns, value, onCell, totals, tone }) {
   const max = Math.max(...rows.flatMap((r) => columns.map((c) => value(r, c.id))), 1);
   return (
     <div className="scroller" tabIndex={0} role="region" aria-label={caption}>
@@ -86,7 +86,7 @@ function HeatTable({ caption, rows, columns, value, onCell, totals, tone, head =
         <caption className="visually-hidden">{caption}</caption>
         <thead>
           <tr>
-            <th scope="col">{head}</th>
+            <th scope="col">Species</th>
             {columns.map((c) => <th scope="col" key={c.id}>{c.label}</th>)}
             {totals && <th scope="col">All</th>}
           </tr>
@@ -131,12 +131,11 @@ function Key() {
 }
 
 function Columns({ items, onPick }) {
-  const Tag = onPick ? "button" : "div";
   const max = Math.max(...items.map((i) => i.venom + i.safe), 1);
   return (
     <div className="columns">
       {items.map((i) => (
-        <Tag key={i.label} className={`column ${i.dim ? "dim" : ""}`} onClick={onPick && (() => onPick(i))} role={onPick ? undefined : "img"} aria-label={`${i.label}: ${i.venom + i.safe} rescues, ${i.venom} venomous`}>
+        <button key={i.label} className={`column ${i.dim ? "dim" : ""}`} onClick={() => onPick(i)} aria-label={`${i.label}: ${i.venom + i.safe} rescues, ${i.venom} venomous`}>
           <b>{i.venom + i.safe}</b>
           <span className="column-track">
             <span className="column-bar" style={{ flexBasis: `${((i.venom + i.safe) / max) * 100}%` }}>
@@ -145,7 +144,7 @@ function Columns({ items, onPick }) {
             </span>
           </span>
           <small>{i.label}</small>
-        </Tag>
+        </button>
       ))}
     </div>
   );
@@ -163,6 +162,34 @@ function Donut({ venom, safe }) {
         <div><dt><i className="safe" />Non-venomous</dt><dd>{safe}</dd></div>
       </dl>
     </div>
+  );
+}
+
+// Wedge area, not length, is proportional to the count.
+function SeasonWheel({ items, onPick }) {
+  const max = Math.max(...items.map((i) => i.venom + i.safe), 1);
+  const R = 116;
+  const at = (r, deg) => `${(r * Math.sin((deg * Math.PI) / 180)).toFixed(2)} ${(-r * Math.cos((deg * Math.PI) / 180)).toFixed(2)}`;
+  const wedge = (r, i) => `M0 0 L${at(r, i * 30 - 14)} A${r} ${r} 0 0 1 ${at(r, i * 30 + 14)} Z`;
+  return (
+    <svg className="wheel" viewBox="-160 -160 320 320" role="group" aria-label="Rescues by month, as a wheel">
+      {[0.25, 0.5, 1].map((f) => <circle key={f} r={R * Math.sqrt(f)} />)}
+      {items.map((item, i) => {
+        const total = item.venom + item.safe;
+        const [x, y] = at(R + 24, i * 30).split(" ").map(Number);
+        return (
+          <g key={item.label} role="button" tabIndex={0} aria-label={`${item.label}: ${total} rescues, ${item.venom} venomous`}
+            onClick={() => onPick(item)}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPick(item); } }}>
+            <path className="hit" d={wedge(R, i)} />
+            <path className="safe" d={wedge(R * Math.sqrt(total / max), i)} />
+            <path className="venom" d={wedge(R * Math.sqrt(item.venom / max), i)} />
+            <text x={x} y={y - 3}>{item.label}</text>
+            <text className="count" x={x} y={y + 11}>{total}</text>
+          </g>
+        );
+      })}
+    </svg>
   );
 }
 
@@ -185,9 +212,6 @@ function Overview({ rescues, years, onBrowse, onOpen }) {
   const videos = list.filter((r) => r.youtubeId).length;
 
   const dated = list.map((r) => ({ r, p: parseRescueDate(r.date) })).filter((x) => x.p).sort((a, b) => a.p.ts - b.p.ts);
-  const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((label, i) => ({
-    label, ...split(dated.filter((x) => (new Date(x.p.ts).getDay() + 6) % 7 === i).map((x) => x.r)),
-  }));
   const busiest = ranked(tally(dated, (x) => `${MONTH_NAMES[x.p.month]} ${x.p.year}`))[0];
   let gap = { days: 0, label: "" };
   for (let i = 1; i < dated.length; i++) {
@@ -197,7 +221,7 @@ function Overview({ rescues, years, onBrowse, onOpen }) {
 
   const change = before.length ? list.length - before.length : null;
   const kpis = [
-    ["Rescues", list.length, change === null ? `${(list.length / (year ? 12 : years.length * 12)).toFixed(1)} per month` : `${change >= 0 ? "+" : ""}${change} on ${year - 1}`],
+    ["Rescues", list.length, change === null ? `${(list.length / (year ? 12 : years.length * 12)).toFixed(1)} per month` : (change === 0 ? `Same as in ${year - 1}` : `${Math.abs(change)} ${change > 0 ? "more" : "fewer"} than in ${year - 1}`)],
     ["Species", species.length, `${species.filter(([, n]) => n === 1).length} seen only once`],
     ["On video", videos, `${pct(videos, list.length)}% of rescues`],
     ["Busiest month", busiest?.[0] ?? "-", `${busiest?.[1] ?? 0} rescues`],
@@ -214,7 +238,7 @@ function Overview({ rescues, years, onBrowse, onOpen }) {
       <div className="toolbar">
         <div>
           <h1>Snake rescues by Sandeep Nanu</h1>
-          <p>My own rescues and active assists around Kengeri, Bangalore, {years[0]} to {years[years.length - 1]}.</p>
+          <p>My own rescues and active assists in and around Goodearth Malhar and Kengeri, Bangalore.</p>
         </div>
         <div className="segmented" role="group" aria-label="Year">
           {[null, ...years].map((y) => (
@@ -242,18 +266,9 @@ function Overview({ rescues, years, onBrowse, onOpen }) {
         <Columns items={months} onPick={(i) => pick({ month: i.month })} />
         <Key />
       </Panel>
-      <Panel title="Day of the week" wide="span-4 tone-amber">
-        <Columns items={weekdays} />
+      <Panel title="Season wheel" wide="span-4 tone-amber">
+        <SeasonWheel items={months} onPick={(i) => pick({ month: i.month })} />
         <Key />
-      </Panel>
-
-      <Panel title="Month by year" note="Darker is more" wide="span-12 tone-indigo">
-        <HeatTable caption="Rescues by year and month" head="Year" rows={years}
-          columns={MONTH_NAMES.map((label, id) => ({ id, label }))}
-          value={(y, m) => rescues.filter((r) => r.year === y && monthOf(r) === m).length}
-          totals={tally(rescues, (r) => r.year)}
-          onCell={(y, m) => onBrowse({ year: y, month: m })}
-          tone={(y) => (year !== null && year !== y ? "tone-month dim" : "tone-month")} />
       </Panel>
 
       <div className="span-5 list-column">
