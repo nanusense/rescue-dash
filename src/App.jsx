@@ -2,7 +2,8 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 
 // ── CONFIG ────────────────────────────────────────────────────────────────────
 const DATA_URL = "./rescue-data.json";
-const CURRENT_YEAR = new Date().getFullYear();
+// 2026 is complete; later years appear once the calendar moves past them.
+const LAST_COMPLETE_YEAR = Math.max(new Date().getFullYear() - 1, 2026);
 const YEAR_COLORS = ["#8fbe86", "#7aaec4", "#d4a85e", "#a894cc", "#d4756a"];
 
 const VENOMOUS_KEYWORDS = ["cobra", "viper", "krait", "saw-scaled"];
@@ -28,6 +29,8 @@ const SPECIES_ALIASES = {
   "Annamalai Wolf Snake": "Anamalai Wolf Snake",
   "Buff-Striped Keelback":  "Buff Striped Keelback",
   "Checkered Keelback(S)":  "Checkered Keelback",
+  "Common Trinket":         "Trinket",
+  "Streaked Kukri":         "Russell's Kukri",
 };
 
 function normalizeSpecies(s) {
@@ -747,7 +750,7 @@ export default function App() {
   const closeModal = useCallback(() => setModal(null), []);
   const modalIdx = modal && modalList.length ? modalList.findIndex(r => r.number === modal.number) : -1;
 
-  const rescues = data ? data.rescues.filter(r => r.year < CURRENT_YEAR) : [];
+  const rescues = data ? data.rescues.filter(r => r.year <= LAST_COMPLETE_YEAR) : [];
   const years = [...new Set(rescues.map(r => r.year))].sort();
   const yearCounts = Object.fromEntries(years.map(y => [y, rescues.filter(r => r.year === y).length]));
 
@@ -986,7 +989,7 @@ export default function App() {
             {/* Intro */}
             <div style={{ maxWidth: 620, marginBottom: 40 }}>
               <p style={{ fontSize: 15, lineHeight: 1.85, color: T.textMuted, margin: "0 0 10px", fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}>
-                A four-year field record: {meta.total} rescues, {meta.speciesCount} species, {meta.venPct}% venomous. From residential gardens to storm drains, every snake in and around where I live that got a second chance is logged here.
+                A five-year field record: {meta.total} rescues, {meta.speciesCount} species, {meta.venPct}% venomous. From residential gardens to storm drains, every snake in and around where I live that got a second chance is logged here.
               </p>
               <p style={{ fontSize: 12, lineHeight: 1.7, color: T.textFaint, margin: 0 }}>
                 Annual figures cover completed years only. Data sourced from{" "}
@@ -1231,7 +1234,7 @@ export default function App() {
 
             <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.2em", color: T.textFaint, marginBottom: 12 }}>NOTABLE NUMBERS</div>
             <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
-              {[1, 6, 50, 100, 150, 200, 250, 300, 350, meta.latestRescue].map(n => (
+              {[1, 6, 50, 100, 150, 200, 250, 300, 350, 400, meta.latestRescue].map(n => (
                 <button key={n} onClick={() => { setLookupVal(String(n)); handleLookup(n); }}
                   style={{
                     background: T.rowBg, border: `1px solid ${T.navBtnBorder}`,

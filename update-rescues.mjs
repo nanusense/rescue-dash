@@ -36,7 +36,8 @@ const SOURCES = [
   { url: "https://shiftingradius.com/sr25/",         range: [249, 300], year: 2025, slug: "sr25",   current: false },
   { url: "https://shiftingradius.com/sr25-part-2/",  range: [301, 350], year: 2025, slug: "sr25p2", current: false },
   { url: "https://shiftingradius.com/sr-25-part-3/", range: [351, 362], year: 2025, slug: "sr25p3", current: false },
-  { url: "https://shiftingradius.com/sr-26/",        range: [363, 999], year: 2026, slug: "sr26",   current: true  },
+  { url: "https://shiftingradius.com/sr-26/",        range: [363, 400], year: 2026, slug: "sr26",   current: false },
+  { url: "https://shiftingradius.com/sr-26-part-2/", range: [401, 999], year: 2026, slug: "sr26p2", current: true  },
   // When you start sr-27, add it here and set current: true, set sr-26 current: false
 ];
 
