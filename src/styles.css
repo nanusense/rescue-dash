@@ -248,3 +248,9 @@ h2.minor { margin: 20px 0 10px; }
 .panel .donut span { background: var(--card); }
 .panel .meter { background: color-mix(in srgb, var(--tone) 14%, var(--panel)); }
 .panel .heat thead th, .panel .heat tbody th { background: var(--card); }
+
+/* phone: give the heading room below the header line */
+@media (max-width: 600px) {
+  .dash .toolbar { padding-top: 14px; row-gap: 14px; }
+  .toolbar p { margin-top: 6px; }
+}
