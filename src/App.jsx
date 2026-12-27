@@ -242,7 +242,7 @@ function Overview({ rescues, years, onBrowse, onOpen }) {
         </div>
         <div className="segmented" role="group" aria-label="Year">
           {[null, ...years].map((y) => (
-            <button key={y ?? "all"} aria-pressed={year === y} onClick={() => setYear(y)}>{y ?? "All years"}</button>
+            <button key={y ?? "all"} aria-pressed={year === y} onClick={() => setYear(y)}>{y ?? "All"}</button>
           ))}
         </div>
       </div>
