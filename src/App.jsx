@@ -104,7 +104,7 @@ function HeatTable({ caption, rows, columns, value, onCell, totals, tone }) {
                     {n ? (
                       <button className={share > 55 ? "is-deep" : ""} style={{ "--heat": `${share}%` }}
                         onClick={() => onCell(row, c.id)} aria-label={`${row}, ${c.label}: ${n}`}>{n}</button>
-                    ) : <span className="heat-none">0</span>}
+                    ) : <span className="heat-none"><span aria-hidden="true">·</span><b>0</b></span>}
                   </td>
                 );
               })}
@@ -227,6 +227,40 @@ function SeasonWheel({ items, onPick }) {
   );
 }
 
+const MONTH_FULL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+// Chart titles state the finding, worked out from whatever is on screen.
+function yearTitle(items) {
+  const max = Math.max(...items.map((i) => i.total));
+  const top = items.filter((i) => i.total === max).map((i) => i.y);
+  return top.length === 1 ? `${top[0]} was the busiest year, with ${max}` : `${top.join(" and ")} were the busiest years, with ${max} each`;
+}
+
+function venomTitle(venom, total) {
+  const share = venom / (total || 1);
+  if (share === 0.5) return "Half were venomous";
+  if (share > 0.5 && share <= 0.55) return "Just over half were venomous";
+  if (share >= 0.45 && share < 0.5) return "Just under half were venomous";
+  return `${pct(venom, total)}% were venomous`;
+}
+
+function monthTitle(months, oneYear) {
+  const totals = months.map((m) => m.venom + m.safe);
+  const max = Math.max(...totals);
+  const top = MONTH_FULL.filter((_, i) => totals[i] === max);
+  if (top.length === 1) return `${top[0]} ${oneYear ? "was" : "is"} the busiest month, with ${max}`;
+  if (top.length === 2) return `${top.join(" and ")} ${oneYear ? "were" : "are"} the busiest months, with ${max} each`;
+  return "Rescues by month";
+}
+
+// "by far" only when the leader has at least one and a half times the runner-up
+function speciesTitle(species) {
+  const [first, second] = species;
+  if (!first) return "Species";
+  if (second && second[1] === first[1]) return `${first[0]} and ${second[0]} lead`;
+  return `${first[0]} leads${!second || first[1] >= second[1] * 1.5 ? " by far" : ""}`;
+}
+
 const split = (list) => {
   const venom = list.filter(isVenomous).length;
   return { venom, safe: list.length - venom };
@@ -243,7 +277,6 @@ function Overview({ rescues, years, onBrowse, onOpen }) {
   const venomousNames = new Set(list.filter(isVenomous).map(speciesOf));
   const { venom, safe } = split(list);
   const months = MONTH_NAMES.map((label, month) => ({ label, month, ...split(list.filter((r) => monthOf(r) === month)) }));
-  const videos = list.filter((r) => r.youtubeId).length;
 
   const dated = list.map((r) => ({ r, p: parseRescueDate(r.date) })).filter((x) => x.p).sort((a, b) => a.p.ts - b.p.ts);
   const busiest = ranked(tally(dated, (x) => `${MONTH_NAMES[x.p.month]} ${x.p.year}`))[0];
@@ -257,7 +290,7 @@ function Overview({ rescues, years, onBrowse, onOpen }) {
   const kpis = [
     ["Rescues", list.length, change === null ? `About ${Math.round(list.length / (year ? 12 : years.length * 12))} a month` : (change === 0 ? `Same as in ${year - 1}` : `${Math.abs(change)} ${change > 0 ? "more" : "fewer"} than in ${year - 1}`)],
     ["Species", species.length, `${species.filter(([, n]) => n === 1).length} seen only once`],
-    ["On video", videos, `${pct(videos, list.length)}% of rescues`],
+    ["Most rescued", species[0]?.[0] ?? "-", `${species[0]?.[1] ?? 0} rescues, ${pct(species[0]?.[1] ?? 0, list.length)}% of all`],
     ["Busiest month", busiest?.[0] ?? "-", `${busiest?.[1] ?? 0} rescues`],
     ["Longest gap between rescues", `${gap.days} days`, gap.label],
   ];
@@ -266,6 +299,8 @@ function Overview({ rescues, years, onBrowse, onOpen }) {
     const l = rescues.filter((r) => r.year === y);
     return { y, total: l.length, perMonth: Math.round(l.length / 12), venom: pct(l.filter(isVenomous).length, l.length), video: l.filter((r) => r.youtubeId).length };
   });
+
+  const yearTotals = years.map((y) => ({ y, ...split(rescues.filter((r) => r.year === y)) }));
 
   return (
     <div className="dash container">
@@ -288,26 +323,26 @@ function Overview({ rescues, years, onBrowse, onOpen }) {
         ))}
       </dl>
 
-      <Panel title="Total rescues each year" note={year ? `${year} selected` : `${rescues.length} in all`} wide="span-8 tone-blue">
-        <YearTrend items={years.map((y) => ({ y, ...split(rescues.filter((r) => r.year === y)) }))}
+      <Panel title={yearTitle(yearTotals.map((i) => ({ y: i.y, total: i.venom + i.safe })))} note={year ? `${year} selected` : `${rescues.length} in all`} wide="span-8 tone-blue">
+        <YearTrend items={yearTotals}
           selected={year} onPick={(y) => setYear(year === y ? null : y)} />
         <Key />
       </Panel>
-      <Panel title="Venomous split" wide="span-4 tone-violet">
+      <Panel title={venomTitle(venom, venom + safe)} wide="span-4 tone-violet">
         <Donut venom={venom} safe={safe} />
       </Panel>
 
-      <Panel title="Rescues by month" wide="span-8 tone-sky">
+      <Panel title={monthTitle(months, year !== null)} wide="span-8 tone-sky">
         <Columns items={months} onPick={(i) => pick({ month: i.month })} />
         <Key />
       </Panel>
-      <Panel title="Season wheel" wide="span-4 tone-amber">
+      <Panel title="The year in a circle" wide="span-4 tone-amber">
         <SeasonWheel items={months} onPick={(i) => pick({ month: i.month })} />
         <Key />
       </Panel>
 
       <div className="span-5 list-column">
-        <Panel title="Species" note={`${species.length} recorded`} wide="tone-pink">
+        <Panel title={speciesTitle(species)} note={`${species.length} recorded`} wide="tone-pink">
           <ol className="list shares">
             {species.map(([name, count]) => (
               <li key={name}>
@@ -322,7 +357,7 @@ function Overview({ rescues, years, onBrowse, onOpen }) {
           </ol>
         </Panel>
       </div>
-      <Panel title="Species by month" note="Darker is more" wide="span-7 tone-violet">
+      <Panel title="When each species turns up" note="Darker is more" wide="span-7 tone-violet">
         <HeatTable caption="Rescues by species and month" rows={species.map(([n]) => n)}
           columns={MONTH_NAMES.map((label, id) => ({ id, label }))}
           value={(sp, m) => list.filter((r) => speciesOf(r) === sp && monthOf(r) === m).length}

@@ -1,13 +1,13 @@
 :root {
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --bg: #f4f4f5; --panel: #fff; --hover: #f4f4f5; --track: #f0f0f2; --line: #e6e6e9; --line-2: #d4d4d8;
-  --text: #111113; --muted: #67676f; --venom: #e8928a; --safe: #95c7a3; --accent: #475569;
+  --text: #111113; --muted: #67676f; --venom: #e07b73; --safe: #a5d3b2; --accent: #475569;
   --shadow: 0 1px 2px rgb(16 16 20 / .05);
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #0b0b0d; --panel: #141417; --hover: #1d1d21; --track: #222227; --line: #25252a; --line-2: #3a3a41;
-  --text: #f4f4f5; --muted: #9b9ba4; --venom: #e79a92; --safe: #93c4a2; --accent: #94a3b8; --shadow: none;
+  --text: #f4f4f5; --muted: #9b9ba4; --venom: #de8078; --safe: #a9d6b6; --accent: #94a3b8; --shadow: none;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { font: 14px/1.45 var(--font); background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
@@ -94,6 +94,8 @@ thead th { color: var(--muted); font-size: 12px; }
 .heat td button { width: 100%; height: 30px; border-radius: 5px; background: color-mix(in srgb, var(--accent) var(--heat), var(--panel)); }
 .heat td button.is-deep { color: var(--panel); }
 .heat-none { color: var(--line-2); }
+.heat-none b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.heat td:has(.heat-none) { position: relative; }
 .heat .heat-total { font-weight: 600; text-align: right; }
 .ledger { border-spacing: 0; }
 .ledger th, .ledger td { padding: 8px 4px; border-top: 1px solid var(--line); }
@@ -171,7 +173,9 @@ h2.minor { margin: 20px 0 10px; }
   border-radius: 16px;
   box-shadow: 0 10px 26px -14px color-mix(in srgb, var(--tone) 60%, transparent), 0 2px 6px -3px color-mix(in srgb, var(--tone) 35%, transparent);
 }
-.panel h2 { color: color-mix(in srgb, var(--tone) 70%, var(--text)); font-size: 15px; }
+.panel h2 { color: var(--text); font-size: 19px; letter-spacing: -.01em; line-height: 1.3; }
+@media (max-width: 600px) { .panel h2 { font-size: 17px; } }
+.kpis div:nth-child(3) dd:not(.sub) { white-space: normal; font-size: 21px; line-height: 1.6; }
 
 .kpis { gap: 12px; background: none; border: 0; border-radius: 0; overflow: visible; }
 .kpis div { background: color-mix(in srgb, var(--tone) 11%, var(--panel)); }
@@ -243,12 +247,6 @@ h2.minor { margin: 20px 0 10px; }
   .panel:hover, .kpis div:hover { transform: none; }
 }
 
-/* a light flat wash in each chart box, matching its title */
-.panel { --card: color-mix(in srgb, var(--tone) 9%, var(--panel)); background: var(--card); border-color: color-mix(in srgb, var(--tone) 18%, var(--panel)); }
-.panel .donut span { background: var(--card); }
-.panel .meter { background: color-mix(in srgb, var(--tone) 14%, var(--panel)); }
-.panel .heat thead th, .panel .heat tbody th { background: var(--card); }
-
 /* phone: give the heading room below the header line */
 @media (max-width: 600px) {
   .dash .toolbar { padding-top: 14px; row-gap: 14px; }
@@ -264,7 +262,9 @@ h2.minor { margin: 20px 0 10px; }
 .trend polyline.venom { stroke: var(--venom); }
 .trend polyline.safe { stroke: var(--safe); }
 .trend button { position: absolute; top: 0; bottom: 0; border-radius: 10px; }
-.trend button:hover, .trend button[aria-pressed="true"] { background: var(--panel); box-shadow: var(--shadow); }
+/* translucent, so the lines behind the year stay visible */
+.trend button:hover { background: linear-gradient(color-mix(in srgb, var(--text) 5%, transparent), color-mix(in srgb, var(--text) 5%, transparent)) top / 100% calc(100% - var(--bottom)) no-repeat; }
+.trend button[aria-pressed="true"] { background: linear-gradient(color-mix(in srgb, var(--indigo) 10%, transparent), color-mix(in srgb, var(--indigo) 10%, transparent)) top / 100% calc(100% - var(--bottom)) no-repeat; }
 .trend button > span:first-child, .trend b { position: absolute; left: 0; right: 0; text-align: center; }
 .trend button > span:first-child { top: 10px; font-size: 16px; font-weight: 600; color: var(--muted); }
 .trend b { top: 32px; font-size: 30px; font-weight: 700; letter-spacing: -.02em; }
