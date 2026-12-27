@@ -150,6 +150,39 @@ function Columns({ items, onPick }) {
   );
 }
 
+// Each column is headed by its year and total; the two lines show the split.
+function YearTrend({ items, selected, onPick }) {
+  const max = Math.max(...items.flatMap((i) => [i.venom, i.safe]), 1);
+  const x = (n) => ((n + 0.5) / items.length) * 100;
+  const drop = (count) => 1 - count / max;
+  const line = (key) => items.map((item, n) => `${x(n)},${drop(item[key]) * 100}`).join(" ");
+  return (
+    <div className="trend">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <polyline className="venom" points={line("venom")} vectorEffect="non-scaling-stroke" />
+        <polyline className="safe" points={line("safe")} vectorEffect="non-scaling-stroke" />
+      </svg>
+      {items.map((item, n) => (
+        <button key={item.y} className={selected !== null && selected !== item.y ? "dim" : ""} aria-pressed={selected === item.y}
+          style={{ left: `${x(n) - 50 / items.length}%`, width: `${100 / items.length}%` }} onClick={() => onPick(item.y)}
+          aria-label={`${item.y}: ${item.venom + item.safe} rescues, ${item.venom} venomous, ${item.safe} non-venomous`}>
+          <span>{item.y}</span>
+          <b>{item.venom + item.safe}</b>
+          {["venom", "safe"].map((key) => {
+            // the higher count is labelled above its point, the lower one below, so they never collide
+            const above = key === "venom" ? item.venom >= item.safe : item.safe > item.venom;
+            return (
+              <span key={key} className={`point ${key} ${above ? "above" : "below"}`} style={{ "--drop": drop(item[key]) }}>
+                <em>{item[key]}</em>
+              </span>
+            );
+          })}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function Donut({ venom, safe }) {
   const share = pct(venom, venom + safe);
   return (
@@ -254,8 +287,8 @@ function Overview({ rescues, years, onBrowse, onOpen }) {
       </dl>
 
       <Panel title="Total rescues each year" note={year ? `${year} selected` : `${rescues.length} in all`} wide="span-8 tone-blue">
-        <Columns items={years.map((y) => ({ label: String(y), y, dim: year !== null && year !== y, ...split(rescues.filter((r) => r.year === y)) }))}
-          onPick={(i) => setYear(year === i.y ? null : i.y)} />
+        <YearTrend items={years.map((y) => ({ y, ...split(rescues.filter((r) => r.year === y)) }))}
+          selected={year} onPick={(y) => setYear(year === y ? null : y)} />
         <Key />
       </Panel>
       <Panel title="Venomous split" wide="span-4 tone-violet">
@@ -296,7 +329,7 @@ function Overview({ rescues, years, onBrowse, onOpen }) {
         <Key />
       </Panel>
 
-      <Panel title="Species by year" wide="span-7 tone-amber">
+      <Panel title="Species by year" wide="span-12 tone-amber">
         <HeatTable caption="Rescues by species and year" rows={ranked(tally(rescues, speciesOf)).map(([n]) => n)} totals={tally(rescues, speciesOf)}
           columns={years.map((y) => ({ id: y, label: String(y) }))}
           value={(sp, y) => rescues.filter((r) => speciesOf(r) === sp && r.year === y).length}
@@ -304,7 +337,7 @@ function Overview({ rescues, years, onBrowse, onOpen }) {
           tone={(sp) => (rescues.some((r) => isVenomous(r) && speciesOf(r) === sp) ? "tone-venom" : "tone-safe")} />
         <Key />
       </Panel>
-        <Panel title="Year over year" wide="span-5 fit tone-sky">
+        <Panel title="Year over year" wide="span-12 tone-sky">
         <div className="scroller">
           <table className="ledger">
             <thead><tr><th scope="col">Year</th><th scope="col">Rescues</th><th scope="col">Per month</th><th scope="col">Venomous</th><th scope="col">Video</th></tr></thead>
