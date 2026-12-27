@@ -29,6 +29,7 @@ const SPECIES_ALIASES = {
   "Annamalai Wolf Snake": "Anamalai Wolf Snake",
   "Buff-Striped Keelback":  "Buff Striped Keelback",
   "Checkered Keelback(S)":  "Checkered Keelback",
+  "Striped Keelback":       "Buff Striped Keelback",
   "Common Trinket":         "Trinket",
   "Streaked Kukri":         "Russell's Kukri",
   "Vine Snake":             "Green Vine Snake",
