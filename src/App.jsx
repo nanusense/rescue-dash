@@ -307,8 +307,19 @@ function Overview({ rescues, years, onBrowse, onOpen }) {
       <div className="toolbar">
         <div>
           <h1>Snake rescues by Sandeep Nanu</h1>
-          <p>My own rescues and active assists in and around Goodearth Malhar and Kengeri, Bangalore.</p>
-          <p className="note">This is only my data, and other rescuers work here too. I also get many calls that aren't recorded: I list a call only when I step in. A non-venomous snake left alone after I've reassured the resident, or one that's gone before I arrive, isn't counted. So don't read these numbers as the total of snake sightings or calls.</p>
+          <p>My own rescues and active assists in and around Goodearth Malhar and Kengeri, Bangalore.{" "}
+            <button type="button" className="info" popovertarget="about-data" aria-label="About these numbers">
+              <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+                <circle cx="10" cy="10" r="10" />
+                <path d="M10 9v5.5M10 5.6v.2" />
+              </svg>
+            </button>
+          </p>
+          <div id="about-data" className="about" popover="auto">
+            <h2>About these numbers</h2>
+            <p>This is only my data, and other rescuers work here too. I also get many calls that aren't recorded: I list a call only when I step in. A non-venomous snake left alone after I've reassured the resident, or one that's gone before I arrive, isn't counted. So don't read these numbers as the total of snake sightings or calls.</p>
+            <button type="button" className="btn" popovertarget="about-data" popovertargetaction="hide">Close</button>
+          </div>
         </div>
         <div className="segmented" role="group" aria-label="Year">
           {[null, ...years].map((y) => (

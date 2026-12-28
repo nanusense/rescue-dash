@@ -324,5 +324,14 @@ h2.minor { margin-top: 28px; font-size: 15px; }
   .lookup-row input { min-width: 0; }
 }
 
-.toolbar p.note { max-width: 72ch; margin-top: 10px; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--indigo) 8%, var(--panel)); color: var(--text); font-size: 13px; line-height: 1.55; }
-@media (max-width: 600px) { h1 { font-size: 21.5px; } .toolbar p.note { padding: 10px 12px; } }
+.info { display: inline-block; width: 18px; height: 18px; padding: 0; vertical-align: -4px; position: relative; color: var(--indigo); }
+.info svg { display: block; }
+.info circle { fill: color-mix(in srgb, currentColor 14%, transparent); }
+.info path { stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; fill: none; }
+.info::after { content: ""; position: absolute; inset: -8px; } /* easier to tap */
+.info:hover circle { fill: color-mix(in srgb, currentColor 28%, transparent); }
+.about { position: fixed; inset: 0; margin: auto; height: fit-content; width: min(440px, calc(100% - 32px)); padding: 20px 22px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--text); box-shadow: 0 24px 60px -20px rgb(16 18 40 / .45); }
+.about::backdrop { background: rgb(16 18 40 / .35); }
+.about h2 { font-size: 17px; margin-bottom: 8px; }
+.toolbar .about p { color: var(--text); font-size: 14px; line-height: 1.6; margin-bottom: 14px; }
+@media (max-width: 600px) { h1 { font-size: 21.5px; } }
