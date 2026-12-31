@@ -1,11 +1,11 @@
 {
   "meta": {
-    "total": 432,
+    "total": 433,
     "venomous": 223,
-    "nonVenomous": 209,
-    "withVideo": 256,
-    "lastUpdated": "2026-12-27T03:34:31.549Z",
-    "latestRescue": 432
+    "nonVenomous": 210,
+    "withVideo": 257,
+    "lastUpdated": "2026-12-31T15:22:36.000Z",
+    "latestRescue": 433
   },
   "rescues": [
     {
@@ -5635,6 +5635,19 @@
       ],
       "youtubeId": "v-8KkCcIGlM",
       "venomous": true,
+      "year": 2026
+    },
+    {
+      "number": 433,
+      "species": "Rat Snake",
+      "description": "This is the last rescue of the year. I had a couple of friends over and they got to see a rescue first hand. This was a young rat snake which was unfortunately pinned against a wall by an on-looker thinking it will enter his car. Thankfully, the snake was not injured and we moved it nearby.",
+      "date": "31 Dec 26",
+      "location": "Basement, Tarana",
+      "images": [
+        "https://shiftingradius.com/wp-content/uploads/2026/12/IMG_2773.jpg"
+      ],
+      "youtubeId": "Vvemoi1mtW4",
+      "venomous": false,
       "year": 2026
     }
   ]
