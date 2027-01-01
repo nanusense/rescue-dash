@@ -1,13 +1,15 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import "./styles.css";
+import { normalizeSpecies, isVenomousName } from "./species.js";
 
 // ── CONFIG ────────────────────────────────────────────────────────────────────
 const DATA_URL = "./rescue-data.json";
-// 2026 is complete; later years appear once the calendar moves past them.
-const LAST_COMPLETE_YEAR = Math.max(new Date().getFullYear() - 1, 2026);
+// The running year shows as "so far", and is averaged over the months gone by.
+const TODAY = new Date();
+const CURRENT_YEAR = TODAY.getFullYear();
+const monthsIn = (y) => (y === CURRENT_YEAR ? TODAY.getMonth() + 1 : 12);
 
-const VENOMOUS_KEYWORDS = ["cobra", "viper", "krait", "saw-scaled"];
-const isVenomous = (r) => r.venomous ?? VENOMOUS_KEYWORDS.some(k => r.species?.toLowerCase().includes(k));
+const isVenomous = (r) => r.venomous ?? isVenomousName(r.species);
 
 // ── DATE PARSING ──────────────────────────────────────────────────────────────
 const MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -25,23 +27,6 @@ function parseRescueDate(dateStr) {
 }
 
 // ── SPECIES NORMALISATION ─────────────────────────────────────────────────────
-const SPECIES_ALIASES = {
-  "Annamalai Wolf Snake": "Anamalai Wolf Snake",
-  "Buff-Striped Keelback":  "Buff Striped Keelback",
-  "Checkered Keelback(S)":  "Checkered Keelback",
-  "Striped Keelback":       "Buff Striped Keelback",
-  "Common Trinket":         "Trinket",
-  "Streaked Kukri":         "Russell's Kukri",
-  "Vine Snake":             "Green Vine Snake",
-};
-
-function normalizeSpecies(s) {
-  const titled = (s || "Unknown").trim()
-    .toLowerCase()
-    .replace(/(?<!['])\b\w/g, c => c.toUpperCase());
-  return SPECIES_ALIASES[titled] || titled;
-}
-
 // ── HELPERS ───────────────────────────────────────────────────────────────────
 const tally = (list, key) => {
   const out = {};
@@ -52,6 +37,7 @@ const tally = (list, key) => {
   return out;
 };
 const ranked = (counts) => Object.entries(counts).sort((a, b) => b[1] - a[1]);
+const count = (n) => `${n} ${n === 1 ? "rescue" : "rescues"}`;
 const pct = (n, total) => (total ? Math.round((n / total) * 100) : 0);
 const speciesOf = (r) => normalizeSpecies(r.species);
 const monthOf = (r) => parseRescueDate(r.date)?.month;
@@ -156,12 +142,18 @@ function YearTrend({ items, selected, onPick }) {
   const max = Math.max(...items.flatMap((i) => [i.venom, i.safe]), 1);
   const x = (n) => ((n + 0.5) / items.length) * 100;
   const drop = (count) => 1 - count / max;
-  const line = (key) => items.map((item, n) => `${x(n)},${drop(item[key]) * 100}`).join(" ");
+  // the running year is joined by a dashed line, so a part year does not read as a fall
+  const solid = items[items.length - 1]?.y === CURRENT_YEAR ? items.length - 1 : items.length;
+  const line = (key, from, to) => items.slice(from, to).map((item, n) => `${x(from + n)},${drop(item[key]) * 100}`).join(" ");
   return (
     <div className="trend">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        <polyline className="venom" points={line("venom")} vectorEffect="non-scaling-stroke" />
-        <polyline className="safe" points={line("safe")} vectorEffect="non-scaling-stroke" />
+        {["venom", "safe"].map((key) => (
+          <g key={key}>
+            <polyline className={key} points={line(key, 0, solid)} vectorEffect="non-scaling-stroke" />
+            {solid < items.length && <polyline className={`${key} partial`} points={line(key, solid - 1)} vectorEffect="non-scaling-stroke" />}
+          </g>
+        ))}
       </svg>
       {items.map((item, n) => (
         <button key={item.y} className={selected !== null && selected !== item.y ? "dim" : ""} aria-pressed={selected === item.y}
@@ -233,6 +225,7 @@ const MONTH_FULL = ["January","February","March","April","May","June","July","Au
 function yearTitle(items) {
   const max = Math.max(...items.map((i) => i.total));
   const top = items.filter((i) => i.total === max).map((i) => i.y);
+  if (top.length === 1 && top[0] === CURRENT_YEAR) return `${top[0]} is the busiest year so far, with ${max}`;
   return top.length === 1 ? `${top[0]} was the busiest year, with ${max}` : `${top.join(" and ")} were the busiest years, with ${max} each`;
 }
 
@@ -244,10 +237,12 @@ function venomTitle(venom, total) {
   return `${pct(venom, total)}% were venomous`;
 }
 
-function monthTitle(months, oneYear) {
+function monthTitle(months, year) {
+  const oneYear = year !== null;
   const totals = months.map((m) => m.venom + m.safe);
   const max = Math.max(...totals);
   const top = MONTH_FULL.filter((_, i) => totals[i] === max);
+  if (year === CURRENT_YEAR && top.length === 1) return `${top[0]} is the busiest month so far, with ${max}`;
   if (top.length === 1) return `${top[0]} ${oneYear ? "was" : "is"} the busiest month, with ${max}`;
   if (top.length === 2) return `${top.join(" and ")} ${oneYear ? "were" : "are"} the busiest months, with ${max} each`;
   return "Rescues by month";
@@ -286,18 +281,19 @@ function Overview({ rescues, years, onBrowse, onOpen }) {
     if (days > gap.days) gap = { days, label: `${dated[i - 1].r.date} to ${dated[i].r.date}` };
   }
 
+  const tied = species.filter(([, n]) => n === species[0]?.[1]).length;
   const change = before.length ? list.length - before.length : null;
   const kpis = [
-    ["Rescues", list.length, change === null ? `About ${Math.round(list.length / (year ? 12 : years.length * 12))} a month` : (change === 0 ? `Same as in ${year - 1}` : `${Math.abs(change)} ${change > 0 ? "more" : "fewer"} than in ${year - 1}`)],
+    ["Rescues", list.length, year === CURRENT_YEAR ? `So far in ${year}` : change === null ? `About ${Math.round(list.length / (year ? 12 : years.reduce((n, y) => n + monthsIn(y), 0)))} a month` : (change === 0 ? `Same as in ${year - 1}` : `${Math.abs(change)} ${change > 0 ? "more" : "fewer"} than in ${year - 1}`)],
     ["Species", species.length, `${species.filter(([, n]) => n === 1).length} seen only once`],
-    ["Most rescued", species[0]?.[0] ?? "-", `${species[0]?.[1] ?? 0} rescues, ${pct(species[0]?.[1] ?? 0, list.length)}% of all`],
-    ["Busiest month", busiest?.[0] ?? "-", `${busiest?.[1] ?? 0} rescues`],
-    ["Longest gap between rescues", `${gap.days} days`, gap.label],
+    ["Most rescued", tied > 1 ? `${tied}-way tie` : species[0]?.[0] ?? "-", tied > 1 ? `${count(species[0][1])} each` : `${count(species[0]?.[1] ?? 0)}, ${pct(species[0]?.[1] ?? 0, list.length)}% of all`],
+    ["Busiest month", busiest?.[0] ?? "-", count(busiest?.[1] ?? 0)],
+    ["Longest gap between rescues", gap.days ? `${gap.days} days` : "-", gap.label],
   ];
 
   const table = years.map((y) => {
     const l = rescues.filter((r) => r.year === y);
-    return { y, total: l.length, perMonth: Math.round(l.length / 12), venom: pct(l.filter(isVenomous).length, l.length), video: l.filter((r) => r.youtubeId).length };
+    return { y, total: l.length, perMonth: Math.round(l.length / monthsIn(y)), venom: pct(l.filter(isVenomous).length, l.length), video: l.filter((r) => r.youtubeId).length };
   });
 
   const yearTotals = years.map((y) => ({ y, ...split(rescues.filter((r) => r.year === y)) }));
@@ -334,7 +330,7 @@ function Overview({ rescues, years, onBrowse, onOpen }) {
         ))}
       </dl>
 
-      <Panel title={yearTitle(yearTotals.map((i) => ({ y: i.y, total: i.venom + i.safe })))} note={year ? `${year} selected` : `${rescues.length} in all`} wide="span-8 tone-blue">
+      <Panel title={yearTitle(yearTotals.map((i) => ({ y: i.y, total: i.venom + i.safe })))} note={year ? `${year} selected` : `${rescues.length} in all${years.includes(CURRENT_YEAR) ? `, ${CURRENT_YEAR} so far` : ""}`} wide="span-8 tone-blue">
         <YearTrend items={yearTotals}
           selected={year} onPick={(y) => setYear(year === y ? null : y)} />
         <Key />
@@ -343,7 +339,7 @@ function Overview({ rescues, years, onBrowse, onOpen }) {
         <Donut venom={venom} safe={safe} />
       </Panel>
 
-      <Panel title={monthTitle(months, year !== null)} wide="span-8 tone-sky">
+      <Panel title={monthTitle(months, year)} wide="span-8 tone-sky">
         <Columns items={months} onPick={(i) => pick({ month: i.month })} />
         <Key />
       </Panel>
@@ -392,7 +388,7 @@ function Overview({ rescues, years, onBrowse, onOpen }) {
             <tbody>
               {table.map((r) => (
                 <tr key={r.y} className={year === r.y ? "current" : ""}>
-                  <th scope="row"><button onClick={() => setYear(r.y)}>{r.y}</button></th>
+                  <th scope="row"><button onClick={() => setYear(r.y)}>{r.y}</button>{r.y === CURRENT_YEAR && <small> so far</small>}</th>
                   <td>{r.total}</td><td>{r.perMonth}</td><td>{r.venom}%</td><td>{r.video}</td>
                 </tr>
               ))}
@@ -614,7 +610,7 @@ export default function App() {
       .catch((e) => setError(e.message));
   }, []);
 
-  const rescues = useMemo(() => (data ? data.rescues.filter((r) => r.year <= LAST_COMPLETE_YEAR) : []), [data]);
+  const rescues = useMemo(() => (data ? data.rescues.filter((r) => r.year <= CURRENT_YEAR) : []), [data]);
   const years = useMemo(() => [...new Set(rescues.map((r) => r.year))].sort(), [rescues]);
   const stats = useMemo(() => {
     const venomous = rescues.filter(isVenomous).length;
@@ -663,7 +659,7 @@ export default function App() {
       <footer className="colophon">
         <div className="container">
           <p>Full field notes on <a href="https://shiftingradius.com/snake-rescues" target="_blank" rel="noopener noreferrer">shiftingradius.com</a>.</p>
-          <p>{years[0]} to {years[years.length - 1]}. Annual figures cover completed years only.</p>
+          <p>{years[0]} to {years[years.length - 1]}.{years.includes(CURRENT_YEAR) && ` ${CURRENT_YEAR} is still in progress.`}</p>
         </div>
       </footer>
 

@@ -261,6 +261,7 @@ h2.minor { margin: 20px 0 10px; }
 .trend polyline { fill: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
 .trend polyline.venom { stroke: var(--venom); }
 .trend polyline.safe { stroke: var(--safe); }
+.trend polyline.partial { stroke-dasharray: 3 8; }
 .trend button { position: absolute; top: 0; bottom: 0; border-radius: 10px; }
 /* translucent, so the lines behind the year stay visible */
 .trend button:hover { background: linear-gradient(color-mix(in srgb, var(--text) 5%, transparent), color-mix(in srgb, var(--text) 5%, transparent)) top / 100% calc(100% - var(--bottom)) no-repeat; }

@@ -1,0 +1,30 @@
+name: Sync rescues
+on:
+  schedule:
+    - cron: "30 15 * * *" # 9 pm in Bangalore
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: sync-rescues
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/sync-rescues.mjs
+      - name: Publish new rescues
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git diff --quiet public/rescue-data.json && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Sync rescues from shiftingradius.com" public/rescue-data.json
+          git push
+          # a push made by a workflow does not start other workflows, so ask for the deploy
+          gh workflow run deploy.yml --ref main
